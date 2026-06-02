@@ -57,17 +57,19 @@ void print_reference_stats(std::ostream& out,
                            const std::vector<std::unique_ptr<Sequence>>& reference) {
     out << "Reference sequences:\n";
     for (const auto& seq : reference) {
-        out << seq->name << " " << seq->data.size() << '\n';
+        out << "    " << seq->name << " " << seq->data.size() << '\n';
     }
+    out << "\n";
 }
 
 void print_fragment_stats(std::ostream& out, const FragmentStats& stats) {
     out << "Fragments statistics:\n";
-    out << "Number of sequences: " << stats.num_sequences << '\n';
-    out << "Average length: " << stats.average_length << '\n';
-    out << "N50: " << stats.n50 << '\n';
-    out << "Min length: " << stats.min_length << '\n';
-    out << "Max length: " << stats.max_length << '\n';
+    out << "    Number of sequences: " << stats.num_sequences << '\n';
+    out << "    Average length: " << stats.average_length << '\n';
+    out << "    N50: " << stats.n50 << '\n';
+    out << "    Min length: " << stats.min_length << '\n';
+    out << "    Max length: " << stats.max_length << '\n';
+    out << "\n";
 }
 
 namespace {
@@ -128,10 +130,11 @@ void print_minimizer_stats(std::ostream& out,
                            const char* label,
                            const MinimizerSummary& summary) {
     out << label << '\n';
-    out << "Number of distinct minimizers: " << summary.distinct << '\n';
-    out << "Fraction of singletons: " << summary.singleton_fraction << '\n';
-    out << "Number of occurrences of the most frequent minimizer: "
+    out << "    Number of distinct minimizers: " << summary.distinct << '\n';
+    out << "    Fraction of singletons: " << summary.singleton_fraction << '\n';
+    out << "    Number of occurrences of the most frequent minimizer: "
         << summary.max_frequency_excluding_top << '\n';
+    out << "\n";
 }
 
 std::size_t peak_resident_set_size_kb() {

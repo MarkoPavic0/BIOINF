@@ -79,10 +79,22 @@ The repository also includes small sample files in `test/data/` for quick smoke 
 ./build/mapper/mapper test/data/test_ref.fasta test/data/test_frag.fasta
 ```
 
+For a larger test sampled from real data:
+
+```bash
+./build/mapper/mapper test/data/sample_ref.fasta test/data/sample_frag.fasta
+```
+
 ### Windows
 
 ```powershell
 build\mapper\Release\mapper.exe test\data\test_ref.fasta test\data\test_frag.fasta
+```
+
+For a larger test sampled from real data:
+
+```powershell
+build\mapper\Release\mapper.exe test\data\sample_ref.fasta test\data\sample_frag.fasta
 ```
 
 ## Data
@@ -95,17 +107,16 @@ The reference genome and fragment files used in our seminar for evaluation are n
 ./build/mapper/mapper -a semi_global -k 15 -w 5 data/reference/GCF_000005845.2_ASM584v2_genomic.fna data/MAP006-1_2D_pass.fasta
 ```
 
-## Output
-
-When you run `mapper` the primary output is PAF alignments printed to stdout (one line per mapped fragment). A copy of the PAF output is also written to `data/<fragments_stem>_paf.txt`.
-
-PAF columns follow the standard format; in this project columns 10-11 report matching bases and block length, and column 12 contains the DP alignment score. If you pass `-c` the program adds a `cg:Z:<CIGAR>` optional field with the alignment CIGAR.
-
-Performance note: on a windows machine, running the program with reference and
+Performance note: Running the program with reference and
 - `MAP006-1_2D_pass.fasta` takes about 30 minutes,
 - `MAP006-1_2D_pass.fastq` takes about 20 minutes
 
-on Windows machine.
+
+## Output
+
+When you run `mapper` the primary output is PAF alignments printed to stdout (one line per mapped fragment). A copy of the PAF output is also written to `output/<timestamp>_<fragments_stem>.paf`, and a summary file is written to `output/<timestamp>_<fragments_stem>-results.txt`. The folder is created automatically if it does not exist.
+
+PAF columns follow the standard format; in this project columns 10-11 report matching bases and block length, and column 12 contains the DP alignment score. If you pass `-c` the program adds a `cg:Z:<CIGAR>` optional field with the alignment CIGAR.
 
 ## Notes
 

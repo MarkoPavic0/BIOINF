@@ -22,6 +22,10 @@
 
 namespace {
 
+void log_status_line(const std::string& stage, const std::string& message) {
+    std::cerr << '[' << stage << "] " << message << '\n';
+}
+
 void show_usage(const char* argv0) {
     std::cout << "Map fragments to a reference and print PAF alignments (stdout).\n"
               << "\n"
@@ -183,7 +187,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Open PAF copy under output/ with a timestamp prefix (YYYYMMDDThhmmss_)
+    // Open PAF copy under output/ with a timestamp prefix
     const std::filesystem::path frag_path(inputs[1]);
 
     // generate timestamp
@@ -212,80 +216,96 @@ int main(int argc, char* argv[]) {
     }
     std::cerr << "Saving PAF copy to " << paf_path << std::endl;
 
+    // Save results to a timestamped results file
+    const std::string results_name = timestamp + frag_path.stem().string() + "-results.txt";
+    const std::filesystem::path results_path = out_dir / results_name;
+    std::ofstream results_file(results_path.string());
+    if (!results_file) {
+        std::cerr << "Warning: Could not open results output file: " << results_path << std::endl;
+        // continue without results file
+    } else {
+        std::cerr << "Saving summary results to " << results_path << std::endl;
+    }
+
+    // Separator
+    std::cerr << "\n";
+
     // Input file statistics
     core::print_reference_stats(std::cerr, reference);
+    if (results_file) core::print_reference_stats(results_file, reference);
     const core::FragmentStats fragment_stats = core::compute_fragment_stats(fragments);
     core::print_fragment_stats(std::cerr, fragment_stats);
+    if (results_file) core::print_fragment_stats(results_file, fragment_stats);
 
     // Random pair alignment demo
-    {
-        constexpr unsigned int kMaxDemoLength = core::MAX_ALIGNMENT_LENGTH;
+    // {
+    //     constexpr unsigned int kMaxDemoLength = core::MAX_ALIGNMENT_LENGTH;
 
-        std::vector<std::size_t> eligible;
-        eligible.reserve(fragments.size());
-        for (std::size_t i = 0; i < fragments.size(); ++i) {
-            if (fragments[i]->data.size() <= kMaxDemoLength) {
-                eligible.push_back(i);
-            }
-        }
+    //     std::vector<std::size_t> eligible;
+    //     eligible.reserve(fragments.size());
+    //     for (std::size_t i = 0; i < fragments.size(); ++i) {
+    //         if (fragments[i]->data.size() <= kMaxDemoLength) {
+    //             eligible.push_back(i);
+    //         }
+    //     }
 
-        if (eligible.size() < 2) {
-            std::cerr << "Random alignment demo: need at least two fragments with length <= "
-                      << kMaxDemoLength << " (found " << eligible.size() << ").\n";
-        } else {
-            std::random_device rd;
-            std::mt19937 rng(rd());
-            std::uniform_int_distribution<std::size_t> pick(0, eligible.size() - 1);
+    //     if (eligible.size() < 2) {
+    //         std::cerr << "Random alignment demo: need at least two fragments with length <= "
+    //                   << kMaxDemoLength << " (found " << eligible.size() << ").\n";
+    //     } else {
+    //         std::random_device rd;
+    //         std::mt19937 rng(rd());
+    //         std::uniform_int_distribution<std::size_t> pick(0, eligible.size() - 1);
 
-            const std::size_t first_slot = pick(rng);
-            std::size_t second_slot = pick(rng);
-            while (second_slot == first_slot) {
-                second_slot = pick(rng);
-            }
+    //         const std::size_t first_slot = pick(rng);
+    //         std::size_t second_slot = pick(rng);
+    //         while (second_slot == first_slot) {
+    //             second_slot = pick(rng);
+    //         }
 
-            const core::Sequence& demo_query = *fragments[eligible[first_slot]];
-            const core::Sequence& demo_target = *fragments[eligible[second_slot]];
-            const unsigned int demo_query_len =
-                static_cast<unsigned int>(demo_query.data.size());
-            const unsigned int demo_target_len =
-                static_cast<unsigned int>(demo_target.data.size());
+    //         const core::Sequence& demo_query = *fragments[eligible[first_slot]];
+    //         const core::Sequence& demo_target = *fragments[eligible[second_slot]];
+    //         const unsigned int demo_query_len =
+    //             static_cast<unsigned int>(demo_query.data.size());
+    //         const unsigned int demo_target_len =
+    //             static_cast<unsigned int>(demo_target.data.size());
 
-            std::string demo_cigar;
-            unsigned int demo_target_begin = 0;
-            const int demo_score = alignment::Align(demo_query.data.c_str(),
-                                                    demo_query_len,
-                                                    demo_target.data.c_str(),
-                                                    demo_target_len,
-                                                    atype,
-                                                    match_score,
-                                                    mismatch_score,
-                                                    gap_score,
-                                                    &demo_cigar,
-                                                    &demo_target_begin);
+    //         std::string demo_cigar;
+    //         unsigned int demo_target_begin = 0;
+    //         const int demo_score = alignment::Align(demo_query.data.c_str(),
+    //                                                 demo_query_len,
+    //                                                 demo_target.data.c_str(),
+    //                                                 demo_target_len,
+    //                                                 atype,
+    //                                                 match_score,
+    //                                                 mismatch_score,
+    //                                                 gap_score,
+    //                                                 &demo_cigar,
+    //                                                 &demo_target_begin);
 
-            const char* align_mode_label = "unknown";
-            switch (atype) {
-                case alignment::AlignmentType::global:
-                    align_mode_label = "global";
-                    break;
-                case alignment::AlignmentType::local:
-                    align_mode_label = "local";
-                    break;
-                case alignment::AlignmentType::semi_global:
-                    align_mode_label = "semi_global";
-                    break;
-            }
+    //         const char* align_mode_label = "unknown";
+    //         switch (atype) {
+    //             case alignment::AlignmentType::global:
+    //                 align_mode_label = "global";
+    //                 break;
+    //             case alignment::AlignmentType::local:
+    //                 align_mode_label = "local";
+    //                 break;
+    //             case alignment::AlignmentType::semi_global:
+    //                 align_mode_label = "semi_global";
+    //                 break;
+    //         }
 
-            std::cerr << "Random alignment demo (" << align_mode_label << "):\n"
-                      << "  query:  " << demo_query.name << " (length " << demo_query_len
-                      << ")\n"
-                      << "  target: " << demo_target.name << " (length " << demo_target_len
-                      << ")\n"
-                      << "  score: " << demo_score << '\n'
-                      << "  target_begin: " << demo_target_begin << '\n'
-                      << "  cigar: " << (demo_cigar.empty() ? "(empty)" : demo_cigar) << '\n';
-        }
-    }
+    //         std::cerr << "Random alignment demo (" << align_mode_label << "):\n"
+    //                   << "  query:  " << demo_query.name << " (length " << demo_query_len
+    //                   << ")\n"
+    //                   << "  target: " << demo_target.name << " (length " << demo_target_len
+    //                   << ")\n"
+    //                   << "  score: " << demo_score << '\n'
+    //                   << "  target_begin: " << demo_target_begin << '\n'
+    //                   << "  cigar: " << (demo_cigar.empty() ? "(empty)" : demo_cigar) << '\n';
+    //     }
+    // }
 
     if (reference.size() > 1) {
         std::cerr << "Note: mapping uses the first reference sequence only ("
@@ -297,7 +317,7 @@ int main(int argc, char* argv[]) {
     const auto mapping_start = std::chrono::steady_clock::now();
 
     // Index reference minimizers and drop overly frequent ones
-    std::cerr << "Indexing reference..." << std::endl;
+    std::cerr << "Indexing reference...\n" << std::endl;
     core::MinimizerIndex reference_index;
     for (const auto& ref_entry : reference) {
         core::add_sequence_minimizers(reference_index,
@@ -308,6 +328,11 @@ int main(int argc, char* argv[]) {
     }
     core::print_minimizer_stats(
         std::cerr,
+        "Reference minimizers:",
+        core::summarize_minimizer_frequencies(core::minimizer_frequencies(reference_index),
+                                              freq_cutoff));
+    if (results_file) core::print_minimizer_stats(
+        results_file,
         "Reference minimizers:",
         core::summarize_minimizer_frequencies(core::minimizer_frequencies(reference_index),
                                               freq_cutoff));
@@ -432,15 +457,20 @@ int main(int argc, char* argv[]) {
     // Fragment minimizer stats and timing/memory summary
     core::print_minimizer_stats(
         std::cerr,
-        "Fragments minimizers:",
+        "\nFragments minimizers:",
         core::summarize_minimizer_frequencies(fragment_minimizer_counts, freq_cutoff));
 
     const double elapsed_sec = std::chrono::duration<double>(
                                      std::chrono::steady_clock::now() - mapping_start)
                                      .count();
 
-    std::cerr << "Done. Mapped " << mapped << " / " << fragments.size() << " fragments.\n";
+    std::cerr << "Mapped " << mapped << " / " << fragments.size() << " fragments.\n";
+    if (results_file) results_file << "Mapped " << mapped << " / " << fragments.size() << " fragments.\n";
+
     std::cerr << std::fixed << std::setprecision(3) << "Real time: " << elapsed_sec << " sec\n";
+    if (results_file) results_file << std::fixed << std::setprecision(3) << "Real time: " << elapsed_sec << " sec\n";
+
     core::print_memory_stats(std::cerr);
+    if (results_file) core::print_memory_stats(results_file);
     return 0;
 }
