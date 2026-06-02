@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <chrono>
+#include <ctime>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -182,12 +183,29 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    // Open hardcoded PAF copy under data/
+    // Open PAF copy under output/ with a timestamp prefix (YYYYMMDDThhmmss_)
     const std::filesystem::path frag_path(inputs[1]);
-    const std::string paf_path = (std::filesystem::path("data") / (frag_path.stem().string() + "_paf.txt")).string();
+
+    // generate timestamp
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t now_c = std::chrono::system_clock::to_time_t(now);
+    std::tm tm{};
+#ifdef _WIN32
+    localtime_s(&tm, &now_c);
+#else
+    localtime_r(&now_c, &tm);
+#endif
+    std::ostringstream tsoss;
+    tsoss << std::put_time(&tm, "%Y%m%dT%H%M%S") << '_';
+    const std::string timestamp = tsoss.str();
+
+    const std::filesystem::path out_dir("output");
+    const std::string out_name = timestamp + frag_path.stem().string() + ".paf";
+    const std::filesystem::path paf_path = out_dir / out_name;
+
     std::error_code ec;
-    std::filesystem::create_directories(std::filesystem::path(paf_path).parent_path(), ec);
-    std::ofstream paf_file(paf_path);
+    std::filesystem::create_directories(paf_path.parent_path(), ec);
+    std::ofstream paf_file(paf_path.string());
     if (!paf_file) {
         std::cerr << "Error: Could not open PAF output file: " << paf_path << std::endl;
         return 1;

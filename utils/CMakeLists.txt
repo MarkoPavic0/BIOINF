@@ -12,4 +12,8 @@ add_library(core
 )
 
 target_include_directories(core PUBLIC include)
-target_link_libraries(core PUBLIC bioparser minimizers psapi)
+target_link_libraries(core PUBLIC bioparser minimizers)
+
+if(WIN32)
+  target_link_libraries(core PUBLIC psapi)
+endif()

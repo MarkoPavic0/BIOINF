@@ -7,11 +7,16 @@
 #include <limits>
 #include <numeric>
 
+#ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
 #include <psapi.h>
+#else
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 namespace core {
 
@@ -130,11 +135,19 @@ void print_minimizer_stats(std::ostream& out,
 }
 
 std::size_t peak_resident_set_size_kb() {
+#ifdef _WIN32
     PROCESS_MEMORY_COUNTERS counters{};
     if (!GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters))) {
         return 0;
     }
     return counters.PeakWorkingSetSize / 1024;
+#else
+    struct rusage usage{};
+    if (getrusage(RUSAGE_SELF, &usage) != 0) {
+        return 0;
+    }
+    return static_cast<std::size_t>(usage.ru_maxrss);
+#endif
 }
 
 void print_memory_stats(std::ostream& out) {
